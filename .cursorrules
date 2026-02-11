@@ -1,0 +1,205 @@
+# Gradientr - Project Rules
+
+このプロジェクトはWeb制作向けグラデーションジェネレーター「Gradientr」の開発です。
+以下のルールに従ってコードを生成してください。
+
+---
+
+## 技術スタック
+
+- React 19.x
+- Vite 6.x
+- Tailwind CSS 4.x
+- 状態管理: useState / useReducer / useMemo（React組み込みのみ）
+- 外部APIは使用しない（フロントエンドのみで完結）
+- 外部ライブラリは最小限にする。追加する場合は理由を明確にすること
+
+---
+
+## プロジェクト構成
+
+```
+src/
+├── components/
+│   ├── layout/          # レイアウト系（AppLayout）
+│   ├── ui/              # 汎用UI部品（CopyButton, Toast, CodeBlock）
+│   └── features/        # 機能固有コンポーネント
+│       ├── GradientPreview.jsx      # プレビュー表示
+│       ├── GradientTypeSelector.jsx # リニア/ラジアル切り替え
+│       ├── DirectionPicker.jsx      # 方向・角度選択
+│       ├── ColorStopList.jsx        # カラーストップ一覧
+│       ├── ColorStopItem.jsx        # 個別カラーストップ
+│       └── PresetList.jsx           # プリセット一覧
+├── hooks/               # カスタムフック（useClipboard）
+├── utils/               # ユーティリティ関数（gradientGenerator.js）
+├── constants/           # 定数定義（directions.js, presets.js）
+├── App.jsx
+├── index.css
+└── main.jsx
+```
+
+---
+
+## 命名規則
+
+| 種類 | 規則 | 例 |
+| --- | --- | --- |
+| コンポーネントファイル | PascalCase.jsx | `DirectionPicker.jsx` |
+| カスタムフック | camelCase.js（use始まり） | `useClipboard.js` |
+| ユーティリティ | camelCase.js | `gradientGenerator.js` |
+| 定数ファイル | camelCase.js | `presets.js` |
+| コンポーネント名 | PascalCase | `ColorStopItem` |
+| 関数名 | camelCase（動詞始まり） | `generateGradientCSS()` |
+| 定数 | UPPER_SNAKE_CASE | `DIRECTION_PRESETS` |
+| boolean変数 | is/has/can始まり | `isCopied` |
+| イベントハンドラ | handle始まり | `handleAngleChange` |
+| コールバックprops | on始まり | `onChange` |
+
+---
+
+## コンポーネントの書き方
+
+### 基本ルール
+
+- 関数コンポーネント + アロー関数で統一
+- default export を使用
+- propsは分割代入で受け取る
+- 1ファイル1コンポーネント
+
+### コンポーネント内の記述順序
+
+1. import文
+2. 定数（コンポーネント外）
+3. コンポーネント本体
+   - state宣言（useState, useReducer）
+   - 派生値（useMemo）
+   - 副作用（useEffect）
+   - イベントハンドラ（handleXxx）
+   - JSX return
+4. export
+
+### import文の順序
+
+```jsx
+// 1. React / 外部ライブラリ
+import { useState, useMemo } from 'react';
+
+// 2. コンポーネント
+import AppLayout from './components/layout/AppLayout';
+
+// 3. カスタムフック
+import { useClipboard } from './hooks/useClipboard';
+
+// 4. ユーティリティ / 定数
+import { generateGradientCSS } from './utils/gradientGenerator';
+import { DIRECTION_PRESETS } from './constants/directions';
+```
+
+---
+
+## 設計パターン
+
+### 状態管理（App.jsx）
+
+```jsx
+const [gradientType, setGradientType] = useState('linear');
+const [angle, setAngle] = useState(135);
+const [radialShape, setRadialShape] = useState('circle');
+const [radialPosition, setRadialPosition] = useState('center');
+const [colorStops, setColorStops] = useState([
+  { id: 1, color: '#ff6b6b', position: 0 },
+  { id: 2, color: '#4ecdc4', position: 50 },
+  { id: 3, color: '#45b7d1', position: 100 },
+]);
+
+const gradientCSS = useMemo(() => generateGradientCSS({
+  type: gradientType,
+  angle,
+  radialShape,
+  radialPosition,
+  colorStops,
+}), [gradientType, angle, radialShape, radialPosition, colorStops]);
+```
+
+### カラーストップの操作
+
+- 追加: 最大5色まで。新しい色はランダムまたは最後の色の隣接色
+- 削除: 最低2色は維持。2色のときは削除ボタンを無効化
+- 色変更: カラーピッカーまたはHEX入力
+- 位置変更: スライダー（0〜100%）
+
+### 避けるべきパターン
+
+- 既存stateから計算できる値をstateにしない（useMemoを使う）
+- 3階層以上のpropsバケツリレー
+- Tailwindで書けるものにインラインスタイルを使わない
+  - 例外: プレビューの動的グラデーション `style={{ background: gradientCSS }}`
+
+---
+
+## ユーティリティ関数のルール
+
+- 副作用のない純粋関数にする
+- JSDocコメントで型を明示する
+- ユーザー入力を受け取る関数には入力バリデーションを入れる
+
+---
+
+## Tailwind CSS ルール
+
+### クラス記述の順序
+
+1. レイアウト（display, position, flex, grid）
+2. サイズ（width, height, padding, margin）
+3. 見た目（background, border, shadow, rounded）
+4. テキスト（font, text, color）
+5. アニメーション・トランジション
+6. レスポンシブ・状態変化
+
+---
+
+## デザインガイドライン（シンプル・ミニマル）
+
+### カラーシステム（Swatchrと統一）
+
+| 役割 | Tailwindクラス | 用途 |
+| --- | --- | --- |
+| 背景 | bg-gray-50 | ページ全体の背景 |
+| カード背景 | bg-white | カード、入力エリア |
+| 枠線 | border-gray-200 | カード、セクション区切り |
+| テキスト（主） | text-gray-800 | 見出し、重要テキスト |
+| テキスト（副） | text-gray-500 | ラベル、補足テキスト |
+| テキスト（薄） | text-gray-400 | プレースホルダー |
+| ホバー | hover:bg-gray-100 | インタラクティブ要素 |
+| アクティブタブ | bg-gray-800 text-white | 選択中のタブ・ボタン |
+| 非アクティブタブ | bg-gray-100 text-gray-600 | 未選択のタブ・ボタン |
+
+### タイポグラフィ
+
+| 用途 | Tailwindクラス |
+| --- | --- |
+| ページタイトル | text-lg font-semibold |
+| セクション見出し | text-base font-medium |
+| 本文・ラベル | text-sm |
+| 補足・コード | text-xs |
+
+### コンポーネントスタイル
+
+カード: `rounded-xl border border-gray-200 bg-white p-4 shadow-sm`
+プレビューエリア: `rounded-xl border border-gray-200 h-48 md:h-64`（高さを確保）
+スライダー: `w-full accent-gray-800`（ネイティブ input[type="range"]）
+タブボタン（アクティブ）: `rounded-full px-4 py-2 text-sm font-medium bg-gray-800 text-white`
+タブボタン（非アクティブ）: `rounded-full px-4 py-2 text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200`
+方向ボタン: `w-10 h-10 rounded-lg border border-gray-200 text-sm transition-colors`
+
+### レスポンシブ
+
+- モバイルファーストで記述
+- プレビュー高さ: モバイル h-48 / PC h-64
+- コンテンツ最大幅: mx-auto max-w-4xl
+
+---
+
+## 参照ドキュメント
+
+- 企画書: docs/plan.md
